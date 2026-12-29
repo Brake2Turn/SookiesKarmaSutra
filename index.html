@@ -6,6 +6,17 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0d4a48">
 <title>Sookie's Karma Sutra</title>
+<script>
+  // Runs before anything is drawn, so a reload while hidden never flashes the real app.
+  const PANIC_KEY = 'shopping-list-open';
+  const REAL_TITLE = document.title;
+  function setHidden(hidden) {
+    document.documentElement.classList.toggle('panic', hidden);
+    document.title = hidden ? 'Shopping list' : REAL_TITLE;
+    document.querySelector('meta[name=theme-color]').content = hidden ? '#ffffff' : '#0d4a48';
+  }
+  try { setHidden(localStorage.getItem(PANIC_KEY) === '1'); } catch { /* storage blocked */ }
+</script>
 <style>
   :root {
     --teal: #0d4a48; --teal-deep: #083533; --paper: #fff3d2; --ink: #2a1710;
@@ -67,26 +78,119 @@
   .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 20px; }
   .actions .danger { margin-right: auto; }
   [hidden] { display: none !important; }
+
+  nav, .filters { display: flex; gap: 8px; margin-bottom: 14px; }
+  nav button { flex: 1; color: var(--paper); }
+  nav button[aria-pressed=true] { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+  .filters button { color: var(--paper); border-color: transparent; padding: 8px 14px; }
+  .filters button[aria-pressed=true] { border-color: var(--gold); }
+  .meta { color: var(--muted); font-size: .9rem; margin: 2px 0 0; }
+  .badge { display: inline-block; background: var(--gold); border-radius: 8px; padding: 4px 10px; font-weight: 800; margin: 0 0 8px; }
+  .flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .flags span { border: 1.5px solid var(--line); border-radius: 8px; padding: 3px 9px; font-size: .9rem; }
+
+  .rank { display: grid; grid-template-columns: 2.6rem 1fr auto; align-items: center; gap: 10px;
+    background: var(--paper); color: var(--ink); border-radius: 14px; padding: 14px 16px; }
+  .rank .place { font-size: 1.35rem; font-weight: 900; text-align: center; }
+  .rank .total { font-size: 1.35rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .rank.r1 { background: var(--gold); padding-block: 24px; }
+  .rank.r2 { background: #d9dedf; padding-block: 19px; }
+  .rank.r3 { background: #dfa06f; }
+  .rank.r1 .place, .rank.r2 .place, .rank.r3 .place { font-size: 2rem; }
+  .rank.r1 .meta, .rank.r2 .meta, .rank.r3 .meta { color: var(--ink); }
+
+  .bar .row { display: flex; gap: 10px; max-width: 560px; margin: 0 auto; }
+  .bar .row button { width: auto; margin: 0; }
+  .bar .row .primary { flex: 1; }
+  .bar .panicBtn { color: var(--paper); }
+  .hint { margin: 28px 0 0; font-size: .9rem; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 0; }
+  .choices button { min-height: 120px; font-size: 1.1rem; padding: 10px; }
+  .choices b { display: block; font-size: 2.2rem; line-height: 1.3; }
+  select { display: block; width: 100%; min-height: 48px; margin-top: 6px; padding: 8px 12px; font: inherit;
+    border: 2px solid var(--ink); border-radius: 10px; background: #fff; color: var(--ink); }
+  fieldset { border: 0; padding: 0; margin: 20px 0 0; min-width: 0; }
+  legend { font-weight: 700; padding: 0; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips label { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px;
+    border: 2px solid var(--line); border-radius: 10px; font-weight: 500; cursor: pointer; }
+  .chips label:has(:checked) { border-color: var(--ink); background: #fff; font-weight: 700; }
+  .chips input { width: 18px; height: 18px; margin: 0; accent-color: var(--teal); }
+  #form .top { position: sticky; top: -22px; z-index: 1; margin: -22px -22px 0; padding: 14px 22px;
+    background: var(--paper); border-bottom: 2px solid var(--line); }
+  #form .actions { position: sticky; bottom: -22px; margin: 20px -22px -22px; padding: 14px 22px;
+    background: var(--paper); border-top: 2px solid var(--line); }
+
+  #decoy { display: none; }
+  .panic body { background: #fff; color: #222; padding: 24px 20px; font-family: system-ui, sans-serif; }
+  .panic #app { display: none; }
+  .panic #decoy { display: block; max-width: 560px; margin: 0 auto; }
+  #decoy h1 { font-size: 1.6rem; letter-spacing: 0; }
+  #decoy h1 button { all: unset; color: #222; font-weight: 700; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  #decoy h1 button:focus-visible { outline: 2px solid #888; }
+  #decoy ul { gap: 0; margin-top: 14px; }
+  #decoy label { display: flex; gap: 12px; align-items: center; min-height: 48px; border-bottom: 1px solid #ddd; font-weight: 400; }
+  #decoy input { width: 20px; height: 20px; }
+  #decoy label:has(:checked) { color: #666; text-decoration: line-through; }
 </style>
 </head>
 <body>
+<div id="decoy">
+  <h1><button id="unhide" type="button">Shopping list</button></h1>
+  <ul>
+    <li><label><input type="checkbox"> Milk</label></li>
+    <li><label><input type="checkbox"> Bread</label></li>
+    <li><label><input type="checkbox"> Eggs</label></li>
+    <li><label><input type="checkbox"> Bananas</label></li>
+    <li><label><input type="checkbox"> Chicken thighs</label></li>
+    <li><label><input type="checkbox"> Dishwasher tablets</label></li>
+    <li><label><input type="checkbox"> Bin bags</label></li>
+  </ul>
+</div>
+
+<div id="app">
 <header>
   <h1>Sookie's Karma Sutra</h1>
-  <p>Every BF, marked out of ten.</p>
+  <p>Partners and toys, marked out of ten.</p>
 </header>
 <main>
   <p class="error" id="error" role="alert" hidden></p>
-  <div class="empty" id="empty" hidden><strong>No BFs yet</strong>Add the first one and start scoring.</div>
+  <nav aria-label="View">
+    <button type="button" data-view="scores">Scores</button>
+    <button type="button" data-view="leaderboard">Leaderboard</button>
+  </nav>
+  <div class="filters" role="group" aria-label="Show">
+    <button type="button" data-filter="all">All</button>
+    <button type="button" data-filter="partner">Partners</button>
+    <button type="button" data-filter="toy">Toys</button>
+  </div>
+  <div class="empty" id="empty" hidden><strong>Nothing here yet</strong>Add one and start scoring.</div>
   <ul id="list"></ul>
+  <p class="hint">Panic swaps this for a shopping list. Tap the words “Shopping list” three times quickly to come back.</p>
 </main>
-<div class="bar"><button class="primary" id="add" type="button">Add a BF</button></div>
+<div class="bar"><div class="row">
+  <button class="panicBtn" type="button">Panic</button>
+  <button class="primary" id="add" type="button">Add new</button>
+</div></div>
+
+<dialog id="chooser" aria-labelledby="chooserTitle">
+  <div class="top"><h2 id="chooserTitle">Partner or new sex toy?</h2><button class="panicBtn" type="button">Panic</button></div>
+  <div class="choices">
+    <button type="button" data-type="partner"><b aria-hidden="true">😏</b>Partner</button>
+    <button type="button" data-type="toy"><b aria-hidden="true">🔋</b>New sex toy</button>
+  </div>
+  <div class="actions"><button id="chooserCancel" type="button">Cancel</button></div>
+</dialog>
 
 <dialog id="editor" aria-labelledby="editorTitle">
   <form id="form">
-    <h2 id="editorTitle"></h2>
+    <div class="top"><h2 id="editorTitle"></h2><button class="panicBtn" type="button">Panic</button></div>
     <div class="field"><label for="name">Name or nickname</label>
       <input type="text" id="name" maxlength="40" autocomplete="off" required></div>
+    <div class="field"><label for="status">Status</label><select id="status"></select></div>
     <div id="sliders"></div>
+    <fieldset><legend>Green flags</legend><div class="chips" id="green"></div></fieldset>
+    <fieldset><legend>Red flags</legend><div class="chips" id="red"></div></fieldset>
     <div class="actions">
       <button class="danger" id="delete" type="button">Delete</button>
       <button id="cancel" type="button">Cancel</button>
@@ -94,6 +198,7 @@
     </div>
   </form>
 </dialog>
+</div>
 
 <script>
 const KEY = 'sookies-karma-sutra';
@@ -102,9 +207,60 @@ const RATINGS = [
   { id: 'root', label: '🍆 Root', question: '🍆 How good a root?' },
   { id: 'crazy', label: '🎢 Crazy', question: '🎢 How exciting/crazy?' },
 ];
+// Flags and statuses are stored by id, so the wording can change without losing anything.
+const TYPES = {
+  partner: {
+    icon: '😏', label: 'Partner', add: 'Add a partner',
+    statuses: { current: 'Current', bench: 'On the bench', ex: 'Ex', never: 'Never again' },
+    green: {
+      bedframe: 'Owns a bed frame', texts: 'Texts back', cooks: 'Can cook',
+      funny: 'Actually funny', mum: 'Nice to their mum', listens: 'Listens',
+    },
+    red: {
+      livesWithEx: 'Still lives with their ex', floorMattress: 'Mattress on the floor', crypto: 'Talks about crypto',
+      midnight: 'Only texts after midnight', wallet: '“Forgot” their wallet', fish: 'Profile pic with a fish',
+    },
+  },
+  toy: {
+    icon: '🔋', label: 'Sex toy', add: 'Add a sex toy',
+    statuses: { current: 'In rotation', bench: 'Back of the drawer', ex: 'Retired', never: 'Never again' },
+    green: {
+      quiet: 'Whisper quiet', battery: 'Battery for days', waterproof: 'Waterproof',
+      easyClean: 'Easy to clean', reliable: 'Never lets me down',
+    },
+    red: {
+      loud: 'Sounds like a leaf blower', dies: 'Dies at the worst moment', charger: 'Weird charger',
+      needsApp: 'Needs an app', instructions: 'Needs a manual',
+    },
+  },
+};
+// Each entry gets the first badge that fits, so the order matters.
+const BADGES = [
+  ['👑 The Holy Trinity', (h, r, c) => h === 10 && r === 10 && c === 10],
+  ['😇 Perfect on Paper', (h, r) => h === 10 && r === 10],
+  ['💥 Gorgeous Disaster', (h, r, c) => h === 10 && c === 10],
+  ['🌚 Lights-Off Legend', (h, r, c) => r === 10 && c === 10],
+  ['🗑️ Straight in the Bin', (h, r, c) => h + r + c === 3],
+  ['🤦 What Was I Thinking?', (h, r, c) => Math.max(h, r, c) <= 3],
+  ['💍 Keeper', (h, r, c) => Math.min(h, r, c) >= 8],
+  ['🖼️ All Looks, No Root', (h, r) => h >= 8 && r <= 3],
+  ['🤫 Hidden Talent', (h, r) => r >= 8 && h <= 3],
+  ['🏃 Run, Sookie, Run', (h, r, c) => c >= 8 && h <= 4 && r <= 4],
+  ['🔥 Certified Stunner', h => h === 10],
+  ['🏆 Root of the Year', (h, r) => r === 10],
+  ['🤪 Certified Lunatic', (h, r, c) => c === 10],
+  ['😐 Perfectly Average', (h, r, c) => Math.min(h, r, c) >= 4 && Math.max(h, r, c) <= 6],
+  ['👍 Solid Performer', (h, r, c) => h + r + c >= 18],
+  ['🛠️ Needs Work', () => true],
+];
+const badgeFor = b => BADGES.find(([, fits]) => fits(b.hot, b.root, b.crazy))[0];
+const total = b => b.hot + b.root + b.crazy;
 const $ = id => document.getElementById(id);
 let bfs = [];
 let editingId = null;
+let editingType = 'partner';
+let view = 'scores';
+let filter = 'all';
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -122,14 +278,29 @@ function isBf(b) {
     RATINGS.every(r => Number.isInteger(b[r.id]) && b[r.id] >= 1 && b[r.id] <= 10);
 }
 
+// Fills in anything missing from entries saved before types, statuses and flags existed.
+function upgrade(b) {
+  const type = Object.hasOwn(TYPES, b.type) ? b.type : 'partner';
+  const known = (ids, options) => Array.isArray(ids) ? ids.filter(id => Object.hasOwn(options, id)) : [];
+  return {
+    ...b, type,
+    status: Object.hasOwn(TYPES[type].statuses, b.status) ? b.status : 'current',
+    green: known(b.green, TYPES[type].green),
+    red: known(b.red, TYPES[type].red),
+  };
+}
+
 function load() {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '[]');
     if (!Array.isArray(saved) || !saved.every(isBf)) throw new Error('Unexpected data');
-    bfs = saved;
+    bfs = saved.map(upgrade);
+    $('add').disabled = false;
+    showError('');
   } catch {
     // Leave the stored data alone and block edits, so a save can't wipe it.
     showError("Couldn't read the saved ratings, so editing is off to avoid overwriting them.");
+    bfs = [];
     $('add').disabled = true;
   }
 }
@@ -149,36 +320,77 @@ function save(next) {
   render();
 }
 
+function describe(b) {
+  const type = TYPES[b.type];
+  return `${type.icon} ${type.label} · ${type.statuses[b.status]}`;
+}
+
+function scoreCard(bf) {
+  const edit = el('button', { type: 'button', textContent: 'Edit', onclick: () => openEditor(bf.type, bf) });
+  edit.setAttribute('aria-label', `Edit ${bf.name}`);
+  const flags = ['green', 'red'].flatMap(colour => bf[colour].map(id =>
+    el('span', { textContent: `${colour === 'green' ? '🟢' : '🚩'} ${TYPES[bf.type][colour][id]}` })));
+  return el('li', { className: 'card' },
+    el('div', { className: 'top' },
+      el('div', {}, el('h2', { textContent: bf.name }), el('p', { className: 'meta', textContent: describe(bf) })), edit),
+    el('p', { className: 'badge', textContent: badgeFor(bf) }),
+    ...RATINGS.map(r => {
+      const pips = el('span', { className: 'pips' },
+        ...Array.from({ length: 10 }, (_, i) => el('i', { className: i < bf[r.id] ? 'on' : '' })));
+      pips.setAttribute('aria-hidden', 'true');
+      return el('div', { className: 'score' }, el('span', { textContent: r.label }), pips,
+        el('span', { className: 'num', textContent: `${bf[r.id]}/10` }));
+    }),
+    ...(flags.length ? [el('div', { className: 'flags' }, ...flags)] : []));
+}
+
+function leaderboardRow(bf, _, all) {
+  // Ties share a place: 1, 1, 3.
+  const place = 1 + all.filter(other => total(other) > total(bf)).length;
+  return el('li', { className: `rank r${place}` },
+    el('span', { className: 'place', textContent: ['🥇', '🥈', '🥉'][place - 1] ?? place }),
+    el('div', {}, el('h2', { textContent: bf.name }),
+      el('p', { className: 'meta', textContent: describe(bf) }),
+      el('p', { className: 'meta', textContent: badgeFor(bf) })),
+    el('span', { className: 'total', textContent: `${(total(bf) / 3).toFixed(1)}/10` }));
+}
+
 function render() {
-  $('empty').hidden = bfs.length > 0 || $('add').disabled;
-  $('list').replaceChildren(...bfs.map(bf => {
-    const edit = el('button', { type: 'button', textContent: 'Edit', onclick: () => openEditor(bf) });
-    edit.setAttribute('aria-label', `Edit ${bf.name}`);
-    return el('li', { className: 'card' },
-      el('div', { className: 'top' }, el('h2', { textContent: bf.name }), edit),
-      ...RATINGS.map(r => {
-        const pips = el('span', { className: 'pips' },
-          ...Array.from({ length: 10 }, (_, i) => el('i', { className: i < bf[r.id] ? 'on' : '' })));
-        pips.setAttribute('aria-hidden', 'true');
-        return el('div', { className: 'score' }, el('span', { textContent: r.label }), pips,
-          el('span', { className: 'num', textContent: `${bf[r.id]}/10` }));
-      }));
-  }));
+  for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view);
+  for (const b of document.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', b.dataset.filter === filter);
+  const shown = bfs.filter(b => filter === 'all' || b.type === filter);
+  $('empty').hidden = shown.length > 0 || $('add').disabled;
+  $('list').replaceChildren(...(view === 'leaderboard'
+    ? shown.sort((a, b) => total(b) - total(a)).map(leaderboardRow)
+    : shown.map(scoreCard)));
 }
 
 const editor = $('editor');
+const chooser = $('chooser');
 
-function openEditor(bf) {
+function flagChips(colour, chosen) {
+  $(colour).replaceChildren(...Object.entries(TYPES[editingType][colour]).map(([id, label]) =>
+    el('label', {}, el('input', { type: 'checkbox', value: id, checked: chosen.includes(id) }), label)));
+}
+
+function openEditor(type, bf) {
   editingId = bf?.id ?? null;
-  $('editorTitle').textContent = bf ? 'Edit scores' : 'Add a BF';
+  editingType = type;
+  $('editorTitle').textContent = bf ? 'Edit scores' : TYPES[type].add;
   $('name').value = bf?.name ?? '';
   $('name').setCustomValidity('');
   $('delete').hidden = !bf;
+  $('status').replaceChildren(...Object.entries(TYPES[type].statuses).map(([value, textContent]) =>
+    el('option', { value, textContent })));
+  $('status').value = bf?.status ?? 'current';
+  flagChips('green', bf?.green ?? []);
+  flagChips('red', bf?.red ?? []);
   for (const r of RATINGS) {
     $(r.id).value = bf?.[r.id] ?? 5;
     $(r.id + 'Out').value = $(r.id).value;
   }
   editor.showModal();
+  editor.scrollTop = 0;
 }
 
 for (const r of RATINGS) {
@@ -190,7 +402,13 @@ for (const r of RATINGS) {
     el('div', {}, el('label', { htmlFor: r.id, textContent: r.question }), out), range));
 }
 
-$('add').onclick = () => openEditor();
+$('add').onclick = () => chooser.showModal();
+$('chooserCancel').onclick = () => chooser.close();
+for (const b of document.querySelectorAll('[data-type]')) {
+  b.onclick = () => { chooser.close(); openEditor(b.dataset.type); };
+}
+for (const b of document.querySelectorAll('[data-view]')) b.onclick = () => { view = b.dataset.view; render(); };
+for (const b of document.querySelectorAll('[data-filter]')) b.onclick = () => { filter = b.dataset.filter; render(); };
 $('cancel').onclick = () => editor.close();
 $('name').oninput = () => $('name').setCustomValidity('');
 $('delete').onclick = () => {
@@ -201,16 +419,43 @@ $('form').onsubmit = event => {
   event.preventDefault();
   const name = $('name').value.trim();
   if (!name) {
-    $('name').setCustomValidity('Give him a name first.');
+    $('name').setCustomValidity('Add a name first.');
     $('name').reportValidity();
     return;
   }
   const bf = { id: editingId ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`, name };
+  bf.type = editingType;
+  bf.status = $('status').value;
+  for (const colour of ['green', 'red']) {
+    bf[colour] = [...$(colour).querySelectorAll(':checked')].map(input => input.value);
+  }
   for (const r of RATINGS) bf[r.id] = Number($(r.id).value);
   save(editingId ? bfs.map(b => b.id === editingId ? bf : b) : [bf, ...bfs]);
 };
+
+// Panic: hide first, then remember it so a reload or reopen still shows the shopping list.
+function panic(hidden) {
+  setHidden(hidden);
+  chooser.close();
+  editor.close();
+  scrollTo(0, 0);
+  try { localStorage.setItem(PANIC_KEY, hidden ? '1' : '0'); } catch { /* still hidden on screen */ }
+}
+for (const b of document.querySelectorAll('.panicBtn')) b.onclick = () => panic(true);
+let taps = [];
+$('unhide').onclick = () => {
+  const now = Date.now();
+  taps = [...taps.filter(t => now - t < 1500), now];
+  if (taps.length >= 3) { taps = []; panic(false); }
+};
+
 // Keep two open tabs from overwriting each other.
 window.addEventListener('storage', event => {
+  if (event.key === PANIC_KEY) {
+    chooser.close();
+    editor.close();
+    setHidden(event.newValue === '1');
+  }
   if (event.key === KEY || event.key === null) { load(); render(); }
 });
 
