@@ -141,13 +141,13 @@
 <div id="decoy">
   <h1><button id="unhide" type="button">Shopping list</button></h1>
   <ul>
-    <li><label><input type="checkbox"> Milk</label></li>
-    <li><label><input type="checkbox"> Bread</label></li>
-    <li><label><input type="checkbox"> Eggs</label></li>
-    <li><label><input type="checkbox"> Bananas</label></li>
-    <li><label><input type="checkbox"> Chicken thighs</label></li>
-    <li><label><input type="checkbox"> Dishwasher tablets</label></li>
-    <li><label><input type="checkbox"> Bin bags</label></li>
+    <li><label><input type="checkbox" autocomplete="off"> Milk</label></li>
+    <li><label><input type="checkbox" autocomplete="off"> Bread</label></li>
+    <li><label><input type="checkbox" autocomplete="off"> Eggs</label></li>
+    <li><label><input type="checkbox" autocomplete="off"> Bananas</label></li>
+    <li><label><input type="checkbox" autocomplete="off"> Chicken thighs</label></li>
+    <li><label><input type="checkbox" autocomplete="off"> Dishwasher tablets</label></li>
+    <li><label><input type="checkbox" autocomplete="off"> Bin bags</label></li>
   </ul>
 </div>
 
@@ -175,7 +175,7 @@
     <input type="file" id="restoreFile" accept=".json,application/json" aria-label="Backup file" hidden>
   </div>
   <p class="hint">Backups are a normal file with names and scores in it, so keep it somewhere private.</p>
-  <p class="hint">Panic swaps this for a shopping list. Tap the words “Shopping list” three times quickly to come back.</p>
+  <p class="hint">Panic swaps this for a shopping list. To come back, tick off everything on it, or tap the words “Shopping list” three times quickly.</p>
 </main>
 <div class="bar"><div class="row">
   <button class="panicBtn" type="button">Panic</button>
@@ -474,14 +474,20 @@ $('restoreFile').onchange = async () => {
 };
 
 // Panic: hide first, then remember it so a reload or reopen still shows the shopping list.
+const listItems = [...document.querySelectorAll('#decoy input')];
 function panic(hidden) {
   setHidden(hidden);
+  for (const item of listItems) item.checked = false;
   chooser.close();
   editor.close();
   scrollTo(0, 0);
   try { localStorage.setItem(PANIC_KEY, hidden ? '1' : '0'); } catch { /* still hidden on screen */ }
 }
 for (const b of document.querySelectorAll('.panicBtn')) b.onclick = () => panic(true);
+// Two ways back: tick off the whole list, or tap its title three times.
+for (const item of listItems) {
+  item.onchange = () => { if (listItems.every(i => i.checked)) panic(false); };
+}
 let taps = [];
 $('unhide').onclick = () => {
   const now = Date.now();
