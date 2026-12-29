@@ -10,4 +10,4 @@ Badges, flags and statuses are plain lists near the top of the script in `index.
 
 Open `index.html` in a browser. There is nothing to install or build.
 
-Ratings are stored only in that browser on that device. Clearing the browser's site data deletes them, and they don't sync between devices. Never commit real names or ratings to this repo.
+Ratings are stored only in that browser on that device. Clearing the browser's site data deletes them, and they don't sync between devices. Back up saves them to a file, and Restore replaces what's in the app with that file. The file isn't encrypted. Never commit real names or ratings to this repo.

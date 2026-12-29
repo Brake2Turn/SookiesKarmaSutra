@@ -103,7 +103,10 @@
   .bar .row button { width: auto; margin: 0; }
   .bar .row .primary { flex: 1; }
   .bar .panicBtn { color: var(--paper); }
-  .hint { margin: 28px 0 0; font-size: .9rem; }
+  .backup { display: flex; gap: 10px; margin-top: 28px; }
+  .backup button { color: var(--paper); flex: 1; }
+  button:disabled { opacity: .45; cursor: default; }
+  .hint { margin: 14px 0 0; font-size: .9rem; }
   .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 0; }
   .choices button { min-height: 120px; font-size: 1.1rem; padding: 10px; }
   .choices b { display: block; font-size: 2.2rem; line-height: 1.3; }
@@ -166,6 +169,12 @@
   </div>
   <div class="empty" id="empty" hidden><strong>Nothing here yet</strong>Add one and start scoring.</div>
   <ul id="list"></ul>
+  <div class="backup">
+    <button id="backup" type="button">Back up</button>
+    <button id="restore" type="button">Restore</button>
+    <input type="file" id="restoreFile" accept=".json,application/json" aria-label="Backup file" hidden>
+  </div>
+  <p class="hint">Backups are a normal file with names and scores in it, so keep it somewhere private.</p>
   <p class="hint">Panic swaps this for a shopping list. Tap the words “Shopping list” three times quickly to come back.</p>
 </main>
 <div class="bar"><div class="row">
@@ -315,6 +324,7 @@ function save(next) {
     return;
   }
   bfs = next;
+  $('add').disabled = false;
   showError('');
   editor.close();
   render();
@@ -359,6 +369,7 @@ function render() {
   for (const b of document.querySelectorAll('[data-view]')) b.setAttribute('aria-pressed', b.dataset.view === view);
   for (const b of document.querySelectorAll('[data-filter]')) b.setAttribute('aria-pressed', b.dataset.filter === filter);
   const shown = bfs.filter(b => filter === 'all' || b.type === filter);
+  $('backup').disabled = bfs.length === 0;
   $('empty').hidden = shown.length > 0 || $('add').disabled;
   $('list').replaceChildren(...(view === 'leaderboard'
     ? shown.sort((a, b) => total(b) - total(a)).map(leaderboardRow)
@@ -431,6 +442,35 @@ $('form').onsubmit = event => {
   }
   for (const r of RATINGS) bf[r.id] = Number($(r.id).value);
   save(editingId ? bfs.map(b => b.id === editingId ? bf : b) : [bf, ...bfs]);
+};
+
+$('backup').onclick = () => {
+  const now = new Date();
+  const date = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ app: KEY, entries: bfs }, null, 2)], { type: 'application/json' }));
+  const link = el('a', { href: url, download: `sks-backup-${date}.json` });
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+};
+$('restore').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = async () => {
+  const file = $('restoreFile').files[0];
+  if (!file) return;
+  let entries;
+  try {
+    const data = JSON.parse(await file.text());
+    if (data?.app !== KEY || !Array.isArray(data.entries) || !data.entries.every(isBf)) throw new Error('Not a backup');
+    entries = data.entries.map(upgrade);
+  } catch {
+    showError("That file isn't a backup from this app, so nothing was changed.");
+    scrollTo(0, 0);
+    return;
+  } finally {
+    $('restoreFile').value = ''; // lets the same file be picked again
+  }
+  if (confirm(`Replace everything here now with the ${entries.length} in this backup? This can't be undone.`)) save(entries);
 };
 
 // Panic: hide first, then remember it so a reload or reopen still shows the shopping list.
